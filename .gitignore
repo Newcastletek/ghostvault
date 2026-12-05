@@ -1,0 +1,21 @@
+# Rust / Cargo build artifacts
+/target/
+**/target/
+*.rs.bk
+*.rlib
+*.rmeta
+*.pdb
+
+# wasm-pack / wasm-bindgen build output (generated — rebuild with wasm-pack)
+/pkg/
+pkg/
+
+# Node (wasm-pack test runners, tooling)
+node_modules/
+
+# Editors / OS cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
