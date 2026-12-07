@@ -120,7 +120,7 @@
 <section class="scr" id="ssettings"><div class="ph"><h1 class="pt">Settings</h1><p class="ps">Manage your backup</p></div>
 <div class="cd"><h3 style="margin-bottom:16px">Change Passphrase</h3>
 <div class="fg"><label>Current passphrase</label><input type="password" id="cpass" autocomplete="current-password"></div>
-<div class="fg"><label>New passphrase (min 12 characters)</label><div class="ig"><input type="password" id="npass" autocomplete="new-password"><button class="bt bs" id="bgen2">Generate</button></div><div class="str"><div class="str-f" id="nstrf"></div></div><div class="hint" id="nstrt"></div></div>
+<div class="fg"><label>New passphrase (min 12 characters)</label><div class="ig"><input type="password" id="npass" autocomplete="new-password"><button class="bt bs" id="bshow2" type="button" title="Show/hide">Show</button><button class="bt bs" id="bgen2" type="button">Generate</button></div><div class="str"><div class="str-f" id="nstrf"></div></div><div class="hint" id="nstrt"></div><div class="sha" id="genout2" style="display:none" title="Copy this passphrase and store it safely"></div></div>
 <div class="fg"><label>Confirm new passphrase</label><input type="password" id="npassc" autocomplete="new-password"></div>
 <button class="bt bp" id="bcpass">Update Passphrase</button>
 <div class="hint">The backup is re-packed into your current photo as the cover. The old passphrase stops working immediately.</div></div>
@@ -1589,9 +1589,18 @@ function renderFn(){
 }
 
 // --- change passphrase: re-lock into CURRENT stego PNG as cover ---
-const npass=document.getElementById('npass');
-npass.addEventListener('input',()=>paintStrength(npass.value,document.getElementById('nstrf'),document.getElementById('nstrt')));
-document.getElementById('bgen2').addEventListener('click',async()=>{const w=genWords(6);npass.value=w;document.getElementById('npassc').value=w;paintStrength(w,document.getElementById('nstrf'),document.getElementById('nstrt'));await PhotoUI.copy(w);ui.toast('New passphrase generated and copied','ok',4000);});
+const npass=document.getElementById('npass'),nstrf=document.getElementById('nstrf'),nstrt=document.getElementById('nstrt'),genout2=document.getElementById('genout2'),bshow2=document.getElementById('bshow2');
+function setNpassVisible(on){npass.type=on?'text':'password';bshow2.textContent=on?'Hide':'Show';}
+npass.addEventListener('input',()=>paintStrength(npass.value,nstrf,nstrt));
+bshow2.addEventListener('click',()=>setNpassVisible(npass.type==='password'));
+document.getElementById('bgen2').addEventListener('click',async()=>{
+    const w=genWords(6);npass.value=w;document.getElementById('npassc').value=w;
+    paintStrength(w,nstrf,nstrt);
+    genout2.style.display='block';genout2.textContent=w; // always on screen, not just the clipboard
+    setNpassVisible(true); // reveal so the user can read/select it even if clipboard access is blocked
+    try{await PhotoUI.copy(w);ui.toast('New passphrase generated, shown and copied — store it safely','ok',5000);}
+    catch(e){ui.toast('New passphrase generated and shown — copy it now','ok',5000);}
+});
 document.getElementById('bcpass').addEventListener('click',async function(){
     const cur=document.getElementById('cpass').value,np=npass.value,npc=document.getElementById('npassc').value;
     if(!cur){ui.toast('Enter current passphrase','wa');return;}
@@ -1619,6 +1628,7 @@ document.getElementById('bcpass').addEventListener('click',async function(){
         curStegoBytes=fresh;passphrase=np; // passphrase change re-locks the payload only — the picture keeps its name
         const pr=await persistVault(fresh);
         ['cpass','npass','npassc'].forEach(id=>document.getElementById(id).value='');
+        setNpassVisible(false);genout2.style.display='none';genout2.textContent='';
         paintStrength('',document.getElementById('nstrf'),document.getElementById('nstrt'));
         if(pr==='ok')ui.toast('Passphrase updated — picture saved','ok');
         else{ui.toast('Passphrase changed, but the picture file was NOT saved','er',7000);await saveFailModal(pr);}
